@@ -60,7 +60,7 @@ def area_weighted_mean(lon, lat, data):
 
 # Factor to convert a length unit to kilometers
 UNITS_CONVERSION_FACTORS = [
-    [{"cm", "centimeter", "centimeters"}, 1e-6],
+    [{"cm", "centimeter", "centimeters"}, 1e-5],
     [{"m", "meter", "meters"}, 1e-3],
     [{"km", "kilometer", "kilometers"}, 1],
     [{"mi", "mile", "miles"}, 1.609344],  # english statute mile
@@ -283,29 +283,31 @@ class GeoIndex:
             for build_point in build_points
         ]).T
 
+        # No neighbours were found
+        if not pairs.size:
+            return (pairs, pairs) if return_distance else pairs
+
+        if self.shuffler is not None:
+            # We shuffled the build points in the beginning, so the current
+            # indices in the first row (the indices of the build points) are
+            # not correct
+            pairs[0, :] = self.shuffler[pairs[0, :]]
+
         if not return_distance:
             return pairs
-
-        if not pairs.any():
-            return pairs, pairs
 
         distances = np.hstack([
             distances_to_query
             for distances_to_query in jagged_distances
         ])
 
-        # Return the distances in kilometers
+        # Return the distances in kilometers. The haversine metric gives them
+        # in radians, the others in meters.
+        if self.metric == "haversine":
+            distances *= earth_radius
         distances /= 1000.
 
-        if self.shuffler is None:
-            return pairs, distances
-        else:
-            # We shuffled the build points in the beginning, so the current
-            # indices in the second row (the collocation indices from the build
-            # points) are not correct
-            pairs[0, :] = self.shuffler[pairs[0, :]]
-
-            return pairs, distances
+        return pairs, distances
 
 
 def gridded_mean(lat, lon, data, grid):

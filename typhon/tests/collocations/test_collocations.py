@@ -39,6 +39,25 @@ class TestCollocations:
                 max_distance="10km"
             )
 
+    def test_collocate_first_points(self):
+        """Collocate two datasets where only the first points match"""
+        time = np.array(["2020-01-01T00", "2020-01-01T01"],
+                        dtype="datetime64[ns]")
+        primary = xr.Dataset({
+            "time": ("time", time),
+            "lat": ("time", [10., 50.]),
+            "lon": ("time", [20., 20.]),
+        })
+        secondary = xr.Dataset({
+            "time": ("time", time),
+            "lat": ("time", [10., -50.]),
+            "lon": ("time", [20.1, 20.]),
+        })
+        result = Collocator().collocate(
+            primary, secondary, max_distance="100 km", max_interval="1h")
+
+        assert result["Collocations/pairs"].values.tolist() == [[0], [0]]
+
     def test_flat_to_main_coord(self):
         """Tests Collocator._flat_to_main_coord
 
